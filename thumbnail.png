@@ -1,58 +1,181 @@
 import matplotlib.pyplot as plt
+import matplotlib.gridspec as gridspec
 import numpy as np
 
-fig, ax = plt.subplots(figsize=(12.8, 7.2), dpi=100)
-fig.patch.set_facecolor("#0f172a")
-ax.set_facecolor("#1e293b")
+# Palette matching the web report
+BG = "#F8F9FA"
+SURFACE = "#FFFFFF"
+INK = "#111827"
+INK_2 = "#374151"
+MUTED = "#6B7280"
+BORDER = "#D1D5DB"
+GRID = "#E5E7EB"
+BLUE = "#0F4C81"
+RED = "#B42318"
+RED_FILL = "#FEE2E2"
+AMBER = "#B45309"
 
+plt.rcParams.update({
+    "font.family": "sans-serif",
+    "font.sans-serif": ["DejaVu Sans", "Arial", "Helvetica"],
+    "axes.edgecolor": BORDER,
+    "axes.linewidth": 1.0,
+})
+
+fig = plt.figure(figsize=(12.8, 7.2), dpi=100, facecolor=BG)
+gs = gridspec.GridSpec(
+    2, 2,
+    figure=fig,
+    height_ratios=[0.20, 0.80],
+    width_ratios=[1, 1],
+    hspace=0.28,
+    wspace=0.20,
+    left=0.065,
+    right=0.955,
+    top=0.93,
+    bottom=0.13,
+)
+
+# Header
+ax_hdr = fig.add_subplot(gs[0, :])
+ax_hdr.set_axis_off()
+ax_hdr.text(
+    0.0, 1.00,
+    "STANFORD PROBABILITY FOR AI  ·  MELTOME ATLAS (N = 36,855)",
+    fontsize=10.5, fontweight="bold", color=BLUE, va="top",
+)
+ax_hdr.text(
+    1.0, 1.00,
+    "Locked Test N = 5,422  ·  Marginal 90% Cov: 91.18%",
+    fontsize=10.5, color=MUTED, va="top", ha="right",
+)
+ax_hdr.text(
+    0.0, 0.72,
+    "Predicting Protein Melting Temperature (Tm) Under Uncertainty",
+    fontsize=21, fontweight="bold", color=INK, va="top",
+)
+ax_hdr.text(
+    0.0, 0.28,
+    "Marginal calibration (91.2%) masks OOD under-coverage as feature-space distance increases",
+    fontsize=12.5, color=INK_2, va="top",
+)
+ax_hdr.plot(
+    [0, 1], [-0.04, -0.04],
+    color=BORDER, linewidth=1.2, transform=ax_hdr.transAxes, clip_on=False,
+)
+
+# Data
 quartiles = ["Q1\n(Closest)", "Q2", "Q3", "Q4\n(Farthest)"]
-cov_90 = [95.94, 94.39, 90.48, 83.92]
-mae = [4.9195, 5.2224, 6.1801, 7.4104]
 x = np.arange(len(quartiles))
+cov_90 = np.array([95.94, 94.39, 90.48, 83.92])
+maha_d = np.array([2.619, 3.440, 4.291, 6.252])
+mae = np.array([4.9195, 5.2224, 6.1801, 7.4104])
+epi_sd = np.array([0.1397, 0.1784, 0.2194, 0.3162])
 
-bars = ax.bar(x, cov_90, width=0.48, color=["#14b8a6", "#14b8a6", "#0d9488", "#ef4444"], label="Empirical 90% PI Coverage (%)")
-ax.axhline(90.0, color="#f8fafc", linestyle="--", linewidth=2, label="Nominal 90% Target")
+# --- Left Panel: 90% Coverage across Quartiles ---
+ax1 = fig.add_subplot(gs[1, 0])
+ax1.set_facecolor(SURFACE)
 
-ax.set_ylim(65, 105)
-ax.set_xticks(x)
-ax.set_xticklabels(quartiles, color="#f8fafc", fontsize=13, fontweight="bold")
-ax.tick_params(axis="y", colors="#cbd5e1", labelsize=12)
-ax.set_ylabel("90% Prediction Interval Coverage (%)", color="#14b8a6", fontsize=13, fontweight="bold")
+ax1.axhspan(78, 90, color=RED_FILL, alpha=0.45, zorder=0)
+ax1.axhline(90.0, color=INK_2, linestyle="--", linewidth=1.4, zorder=1)
+ax1.text(
+    -0.35, 89.2, "Nominal 90% target (under-coverage below)",
+    fontsize=9.5, color=RED, fontweight="bold", va="top",
+)
 
-for bar, c, m in zip(bars, cov_90, mae):
-    ax.text(
-        bar.get_x() + bar.get_width() / 2,
-        c + 1.0,
-        f"{c:.1f}%\n(MAE {m:.2f}°C)",
-        ha="center",
-        va="bottom",
-        color="#ffffff",
-        fontsize=11,
-        fontweight="bold",
+ax1.plot(x, cov_90, color=INK_2, linewidth=2.2, zorder=2)
+point_colors = [BLUE if c >= 90 else RED for c in cov_90]
+ax1.scatter(x, cov_90, s=115, c=point_colors, edgecolors=SURFACE, linewidths=2, zorder=3)
+
+for xi, c in zip(x, cov_90):
+    offset = 1.2 if c >= 90 else -1.8
+    va = "bottom" if c >= 90 else "top"
+    col = INK if c >= 90 else RED
+    ax1.text(
+        xi, c + offset, f"{c:.1f}%",
+        ha="center", va=va, fontsize=11, fontweight="bold", color=col,
     )
 
-ax.spines["top"].set_visible(False)
-ax.spines["right"].set_visible(False)
-ax.spines["left"].set_color("#475569")
-ax.spines["bottom"].set_color("#475569")
-ax.grid(axis="y", linestyle=":", alpha=0.25, color="#94a3b8")
-
-plt.suptitle(
-    "Predicting Protein Melting Temperature (Tm) Under Uncertainty",
-    color="#ffffff",
-    fontsize=20,
+ax1.annotate(
+    "−6.1 pp below target",
+    xy=(3, cov_90[3]),
+    xytext=(1.70, 82.0),
+    fontsize=9.5,
     fontweight="bold",
-    y=0.95,
+    color=RED,
+    arrowprops=dict(arrowstyle="->", color=RED, lw=1.2),
 )
-plt.title(
-    "Bayesian Linear Regression on Meltome Atlas (N = 36,855)  •  Marginal 90% Cov: 91.18%  |  OOD Drop: 95.9% → 83.9%",
-    color="#94a3b8",
-    fontsize=12.5,
-    pad=14,
-)
-ax.legend(loc="lower left", facecolor="#0f172a", edgecolor="#475569", labelcolor="#f8fafc", fontsize=11)
 
-plt.tight_layout(rect=[0, 0, 1, 0.90])
+ax1.set_ylim(78, 100.5)
+ax1.set_xlim(-0.45, 3.45)
+ax1.set_xticks(x)
+ax1.set_xticklabels(quartiles, fontsize=10.5, color=INK_2, fontweight="bold")
+ax1.set_yticks([80, 85, 90, 95, 100])
+ax1.set_yticklabels(["80%", "85%", "90%", "95%", "100%"], fontsize=10, color=MUTED)
+ax1.set_title(
+    "90% Empirical Coverage by Distance Quartile",
+    fontsize=13, fontweight="bold", color=INK, loc="left", pad=10,
+)
+ax1.grid(axis="y", color=GRID, linewidth=0.9, zorder=0)
+ax1.spines["top"].set_visible(False)
+ax1.spines["right"].set_visible(False)
+
+# --- Right Panel: MAE vs Mean Mahalanobis Distance ---
+ax2 = fig.add_subplot(gs[1, 1])
+ax2.set_facecolor(SURFACE)
+
+ax2.plot(maha_d, mae, color=AMBER, linewidth=2.4, zorder=2)
+ax2.scatter(maha_d, mae, s=115, color=AMBER, edgecolors=SURFACE, linewidths=2, zorder=3)
+
+# Custom per-point label placement to avoid curve & callout collisions
+label_cfg = [
+    ("Q1", maha_d[0], mae[0] - 0.18, "center", "top", -0.28),
+    ("Q2", maha_d[1], mae[1] - 0.18, "center", "top", -0.28),
+    ("Q3", maha_d[2] + 0.15, mae[2] - 0.08, "left", "top", -0.28),
+    ("Q4", maha_d[3], mae[3] + 0.18, "center", "bottom", 0.28),
+]
+for (ql, lx, ly, ha, va, sd_shift), m, esd in zip(label_cfg, mae, epi_sd):
+    ax2.text(
+        lx, ly, f"{ql}: {m:.2f}°C",
+        ha=ha, va=va, fontsize=10.5, fontweight="bold", color=INK,
+    )
+    ax2.text(
+        lx, ly + sd_shift, f"(σ_epi {esd:.2f}°C)",
+        ha=ha, va=va, fontsize=9, color=MUTED,
+    )
+
+ax2.text(
+    0.04, 0.94,
+    "Homoscedastic noise (σ = 8.07°C) keeps\ninterval width flat as MAE climbs +50.6%",
+    transform=ax2.transAxes,
+    fontsize=9.8,
+    color=INK_2,
+    va="top",
+    bbox=dict(boxstyle="round,pad=0.4", facecolor=BG, edgecolor=BORDER, linewidth=0.9),
+)
+
+ax2.set_xlim(2.0, 6.9)
+ax2.set_ylim(4.0, 8.6)
+ax2.set_xlabel("Mean Mahalanobis Distance (d_M)", fontsize=10.5, color=INK_2, labelpad=8)
+ax2.set_xticks([2, 3, 4, 5, 6])
+ax2.set_yticks([4, 5, 6, 7, 8])
+ax2.set_yticklabels(["4°C", "5°C", "6°C", "7°C", "8°C"], fontsize=10, color=MUTED)
+ax2.tick_params(axis="x", colors=MUTED, labelsize=10)
+ax2.set_title(
+    "Test MAE vs. Feature-Space Distance",
+    fontsize=13, fontweight="bold", color=INK, loc="left", pad=10,
+)
+ax2.grid(axis="both", color=GRID, linewidth=0.9, zorder=0)
+ax2.spines["top"].set_visible(False)
+ax2.spines["right"].set_visible(False)
+
+# Footer note
+fig.text(
+    0.065, 0.022,
+    "Conjugate Normal-Inverse-Gamma Gibbs Sampler (S = 3,000 draws)  ·  Epistemic SD vs. d_M: r = 0.9991  ·  Locked Test MAE: 5.93°C",
+    fontsize=9.8, color=MUTED,
+)
+
 plt.savefig("thumbnail.png", dpi=100)
 plt.show()
 print("Saved thumbnail.png (1280x720)")
