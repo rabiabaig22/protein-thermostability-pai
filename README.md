@@ -1,15 +1,16 @@
 ```markdown
 # protein-thermostability-pai
 
-Bayesian linear regression for protein thermostability prediction ($T_m$) using sequence-derived amino acid composition, with a focus on predictive uncertainty decomposition, interval calibration, and out-of-distribution (OOD) behavior.
+Bayesian linear regression for protein thermostability prediction ($T_m$) using amino acid composition, with a focus on predictive uncertainty decomposition, interval calibration, and out-of-distribution (OOD) behavior.
 
-**Live Dashboard:** [https://protein-thermostability-pai-yrze.vercel.app](https://protein-thermostability-pai-yrze.vercel.app)
+**GitHub Repository:** [https://github.com/rabiabaig22/protein-thermostability-pai](https://github.com/rabiabaig22/protein-thermostability-pai)  
+**Local Interactive Dashboard:** `http://localhost:5173/` (run locally via `npm run dev` or inside the Stanford Probability for AI sandbox)
 
 ---
 
 ## Research Question
 
-How well can Bayesian linear regression predict protein melting temperatures ($T_m$) from sequence composition, and how reliable are its uncertainty estimates—especially for proteins that differ substantially from the training distribution?
+How well can Bayesian linear regression predict protein melting temperatures ($T_m$) from primary sequence composition, and how reliable are its uncertainty estimates—especially for proteins that differ substantially from the training distribution?
 
 ---
 
@@ -46,7 +47,7 @@ The project uses the **Meltome Atlas** dataset, partitioned into training ($N = 
 
 ### Marginal Calibration & Proper Scoring (Locked Test, $N = 5,422$)
 
-- **50% Predictive Interval Coverage:** `58.24%` (nominal `50.00%`; conservative inner coverage driven by leptokurtic residuals).
+- **50% Predictive Interval Coverage:** `58.24%` (nominal `50.00%`; conservative inner coverage driven by leptokurtic biological residuals).
 - **90% Predictive Interval Coverage:** `91.18%` (nominal `90.00%`; mean interval width `26.52 °C`).
 - **Mean Calibration Gap ($\alpha \in [0.10, 0.95]$):** `0.0553` (validation: `0.0558`).
 - **Mean Negative Log Predictive Density (NLPD):** `3.5105 nats`.
@@ -67,6 +68,30 @@ The project uses the **Meltome Atlas** dataset, partitioned into training ($N = 
 
 ---
 
+## Interactive Website & Local Setup
+
+The offline React + TypeScript application (`src/App.tsx`) runs locally with zero external network calls:
+- **Tab 1 — Held-Out Test Summary:** KPI strip and validation vs. locked test benchmark table.
+- **Tab 2 — Calibration & Residuals:** Reliability curve across nominal coverage levels $\alpha \in [0.10, 0.95]$.
+- **Tab 3 — OOD Distance Stratification:** Interactive Q1–Q4 Mahalanobis quartile inspector, coverage-vs.-MAE chart, and full quartile table.
+- **Tab 4 — Probabilistic Model & Audit:** Duplicate-sequence noise floor audit, conjugate Gibbs sampler diagnostics, and future extensions.
+
+### Run Locally
+```bash
+npm install
+npm run dev
+
+```
+
+Open **[http://localhost:5173/](http://localhost:5173/)** in your browser. To validate bundle compliance (`<= 1 MB` code, zero network calls):
+
+```bash
+npm run check
+
+```
+
+---
+
 ## Repository Structure
 
 ```text
@@ -79,27 +104,8 @@ protein-thermostability-pai/
 │   ├── test_distance_stratification.csv      # Q1–Q4 Mahalanobis distance stratification table
 │   └── test_predictions_with_uncertainty.csv # Sequence-level test predictions, SDs, 90% PIs & distances (N=5,422)
 ├── src/
-│   └── App.tsx                               # Interactive React + TypeScript dashboard
+│   └── App.tsx                               # Interactive React + TypeScript dashboard (http://localhost:5173/)
 └── package.json
-
-```
-
----
-
-## Interactive Website
-
-The React + TypeScript application ([protein-thermostability-pai-yrze.vercel.app](https://protein-thermostability-pai-yrze.vercel.app)) presents:
-
-* Model performance and Meltome Atlas dataset overview.
-* Predictive interval calibration diagnostics.
-* Prediction error and coverage across feature-space distance quartiles.
-* Posterior coefficient estimates and credible intervals.
-
-### Run Locally
-
-```bash
-npm install
-npm run dev
 
 ```
 
@@ -108,21 +114,23 @@ npm run dev
 ## Technologies
 
 * **Modeling & Analysis:** Python, NumPy, Pandas, SciPy, Scikit-learn, Jupyter
-* **Frontend & Visualization:** React, TypeScript, Recharts, Vercel
+* **Frontend & Visualization:** React, TypeScript, Recharts, Vite
 
 ---
 
 ## Sources
 
 * Meltome Atlas dataset, Zenodo
-* Meltome Atlas publication (*Nature Methods*)
+* Meltome Atlas publication (*Nature Methods*, Jarzab et al., 2020)
 
 ---
 
 ## Acknowledgement
 
-Developed as a final project for Stanford's **Probability for AI** course, Fall 2026.
+Developed by **Rabia Waseem Baig** as a final project for Stanford's **Probability for AI** course, Fall 2026.
 
 ```
+
+<FollowUp label="Want me to verify the exact files needed for your Stanford website upload?" query="Check which exact files from my project folder I need to select or zip for the Stanford website upload slot."/>
 
 ```
