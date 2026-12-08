@@ -1,0 +1,58 @@
+import matplotlib.pyplot as plt
+import numpy as np
+
+fig, ax = plt.subplots(figsize=(12.8, 7.2), dpi=100)
+fig.patch.set_facecolor("#0f172a")
+ax.set_facecolor("#1e293b")
+
+quartiles = ["Q1\n(Closest)", "Q2", "Q3", "Q4\n(Farthest)"]
+cov_90 = [95.94, 94.39, 90.48, 83.92]
+mae = [4.9195, 5.2224, 6.1801, 7.4104]
+x = np.arange(len(quartiles))
+
+bars = ax.bar(x, cov_90, width=0.48, color=["#14b8a6", "#14b8a6", "#0d9488", "#ef4444"], label="Empirical 90% PI Coverage (%)")
+ax.axhline(90.0, color="#f8fafc", linestyle="--", linewidth=2, label="Nominal 90% Target")
+
+ax.set_ylim(65, 105)
+ax.set_xticks(x)
+ax.set_xticklabels(quartiles, color="#f8fafc", fontsize=13, fontweight="bold")
+ax.tick_params(axis="y", colors="#cbd5e1", labelsize=12)
+ax.set_ylabel("90% Prediction Interval Coverage (%)", color="#14b8a6", fontsize=13, fontweight="bold")
+
+for bar, c, m in zip(bars, cov_90, mae):
+    ax.text(
+        bar.get_x() + bar.get_width() / 2,
+        c + 1.0,
+        f"{c:.1f}%\n(MAE {m:.2f}°C)",
+        ha="center",
+        va="bottom",
+        color="#ffffff",
+        fontsize=11,
+        fontweight="bold",
+    )
+
+ax.spines["top"].set_visible(False)
+ax.spines["right"].set_visible(False)
+ax.spines["left"].set_color("#475569")
+ax.spines["bottom"].set_color("#475569")
+ax.grid(axis="y", linestyle=":", alpha=0.25, color="#94a3b8")
+
+plt.suptitle(
+    "Predicting Protein Melting Temperature (Tm) Under Uncertainty",
+    color="#ffffff",
+    fontsize=20,
+    fontweight="bold",
+    y=0.95,
+)
+plt.title(
+    "Bayesian Linear Regression on Meltome Atlas (N = 36,855)  •  Marginal 90% Cov: 91.18%  |  OOD Drop: 95.9% → 83.9%",
+    color="#94a3b8",
+    fontsize=12.5,
+    pad=14,
+)
+ax.legend(loc="lower left", facecolor="#0f172a", edgecolor="#475569", labelcolor="#f8fafc", fontsize=11)
+
+plt.tight_layout(rect=[0, 0, 1, 0.90])
+plt.savefig("thumbnail.png", dpi=100)
+plt.show()
+print("Saved thumbnail.png (1280x720)")
