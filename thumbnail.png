@@ -1,19 +1,17 @@
+
+import io
+import os
 import matplotlib.pyplot as plt
 import matplotlib.gridspec as gridspec
 import numpy as np
+from PIL import Image as PILImage
+from IPython.display import Image, display
 
 # Palette matching the web report
-BG = "#F8F9FA"
-SURFACE = "#FFFFFF"
-INK = "#111827"
-INK_2 = "#374151"
-MUTED = "#6B7280"
-BORDER = "#D1D5DB"
-GRID = "#E5E7EB"
-BLUE = "#0F4C81"
-RED = "#B42318"
-RED_FILL = "#FEE2E2"
-AMBER = "#B45309"
+BG, SURFACE = "#F8F9FA", "#FFFFFF"
+INK, INK_2, MUTED = "#111827", "#374151", "#6B7280"
+BORDER, GRID = "#D1D5DB", "#E5E7EB"
+BLUE, RED, RED_FILL, AMBER = "#0F4C81", "#B42318", "#FEE2E2", "#B45309"
 
 plt.rcParams.update({
     "font.family": "sans-serif",
@@ -75,7 +73,6 @@ epi_sd = np.array([0.1397, 0.1784, 0.2194, 0.3162])
 # --- Left Panel: 90% Coverage across Quartiles ---
 ax1 = fig.add_subplot(gs[1, 0])
 ax1.set_facecolor(SURFACE)
-
 ax1.axhspan(78, 90, color=RED_FILL, alpha=0.45, zorder=0)
 ax1.axhline(90.0, color=INK_2, linestyle="--", linewidth=1.4, zorder=1)
 ax1.text(
@@ -84,22 +81,23 @@ ax1.text(
 )
 
 ax1.plot(x, cov_90, color=INK_2, linewidth=2.2, zorder=2)
-point_colors = [BLUE if c >= 90 else RED for c in cov_90]
-ax1.scatter(x, cov_90, s=115, c=point_colors, edgecolors=SURFACE, linewidths=2, zorder=3)
+ax1.scatter(
+    x, cov_90, s=115,
+    c=[BLUE if c >= 90 else RED for c in cov_90],
+    edgecolors=SURFACE, linewidths=2, zorder=3,
+)
 
 for xi, c in zip(x, cov_90):
-    offset = 1.2 if c >= 90 else -1.8
-    va = "bottom" if c >= 90 else "top"
-    col = INK if c >= 90 else RED
     ax1.text(
-        xi, c + offset, f"{c:.1f}%",
-        ha="center", va=va, fontsize=11, fontweight="bold", color=col,
+        xi, c + (1.2 if c >= 90 else -1.8), f"{c:.1f}%",
+        ha="center", va="bottom" if c >= 90 else "top",
+        fontsize=11, fontweight="bold", color=INK if c >= 90 else RED,
     )
 
 ax1.annotate(
     "−6.1 pp below target",
-    xy=(3, cov_90[3]),
-    xytext=(1.70, 82.0),
+    xy=(2.93, cov_90[3] + 0.15),
+    xytext=(1.50, 85.0),
     fontsize=9.5,
     fontweight="bold",
     color=RED,
@@ -123,34 +121,31 @@ ax1.spines["right"].set_visible(False)
 # --- Right Panel: MAE vs Mean Mahalanobis Distance ---
 ax2 = fig.add_subplot(gs[1, 1])
 ax2.set_facecolor(SURFACE)
-
 ax2.plot(maha_d, mae, color=AMBER, linewidth=2.4, zorder=2)
 ax2.scatter(maha_d, mae, s=115, color=AMBER, edgecolors=SURFACE, linewidths=2, zorder=3)
 
-# Custom per-point label placement to avoid curve & callout collisions
-label_cfg = [
-    ("Q1", maha_d[0], mae[0] - 0.18, "center", "top", -0.28),
-    ("Q2", maha_d[1], mae[1] - 0.18, "center", "top", -0.28),
-    ("Q3", maha_d[2] + 0.15, mae[2] - 0.08, "left", "top", -0.28),
-    ("Q4", maha_d[3], mae[3] + 0.18, "center", "bottom", 0.28),
+label_offsets = [
+    ("Q1", "center", "top", (0, -13), (0, -26)),
+    ("Q2", "center", "top", (0, -13), (0, -26)),
+    ("Q3", "left", "top", (10, -4), (10, -17)),
+    ("Q4", "center", "bottom", (0, 24), (0, 11)),
 ]
-for (ql, lx, ly, ha, va, sd_shift), m, esd in zip(label_cfg, mae, epi_sd):
-    ax2.text(
-        lx, ly, f"{ql}: {m:.2f}°C",
+for (ql, ha, va, off1, off2), dm, m, esd in zip(label_offsets, maha_d, mae, epi_sd):
+    ax2.annotate(
+        f"{ql}: {m:.2f}°C",
+        xy=(dm, m), xytext=off1, textcoords="offset points",
         ha=ha, va=va, fontsize=10.5, fontweight="bold", color=INK,
     )
-    ax2.text(
-        lx, ly + sd_shift, f"(σ_epi {esd:.2f}°C)",
+    ax2.annotate(
+        f"(σ_epi {esd:.2f}°C)",
+        xy=(dm, m), xytext=off2, textcoords="offset points",
         ha=ha, va=va, fontsize=9, color=MUTED,
     )
 
 ax2.text(
     0.04, 0.94,
     "Homoscedastic noise (σ = 8.07°C) keeps\ninterval width flat as MAE climbs +50.6%",
-    transform=ax2.transAxes,
-    fontsize=9.8,
-    color=INK_2,
-    va="top",
+    transform=ax2.transAxes, fontsize=9.8, color=INK_2, va="top",
     bbox=dict(boxstyle="round,pad=0.4", facecolor=BG, edgecolor=BORDER, linewidth=0.9),
 )
 
@@ -176,6 +171,25 @@ fig.text(
     fontsize=9.8, color=MUTED,
 )
 
-plt.savefig("thumbnail.png", dpi=100)
-plt.show()
-print("Saved thumbnail.png (1280x720)")
+# Render to buffer, verify PNG integrity, and write atomically
+buf = io.BytesIO()
+fig.savefig(buf, format="png", dpi=100)
+plt.close(fig)
+buf.seek(0)
+
+with PILImage.open(buf) as im:
+    im.verify()
+buf.seek(0)
+with PILImage.open(buf) as im:
+    dims = im.size
+
+out_path = os.path.abspath("thumbnail.png")
+tmp_path = out_path + ".tmp"
+with open(tmp_path, "wb") as f:
+    f.write(buf.getvalue())
+os.replace(tmp_path, out_path)
+
+print("Working dir:", os.getcwd())
+print(f"Saved: {out_path}")
+print(f"Size: {os.path.getsize(out_path):,} bytes | Dimensions: {dims}")
+display(Image(filename=out_path))
