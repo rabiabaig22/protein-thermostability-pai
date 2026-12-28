@@ -1,4 +1,3 @@
-
 # Uncertainty-Aware Protein Thermostability Prediction
 
 **Bayesian linear regression for protein melting temperature ($T_m$) prediction on the Meltome Atlas dataset ($N = 36,855$), exposing why marginal uncertainty calibration masks systematic failure on out-of-distribution sequences.**
@@ -7,7 +6,7 @@
 ![Python](https://img.shields.io/badge/Python-NumPy%20%7C%20SciPy%20%7C%20Pandas-3776AB?logo=python&logoColor=white)
 ![Frontend](https://img.shields.io/badge/Dashboard-React%20%7C%20TypeScript%20%7C%20Recharts-3178C6?logo=typescript&logoColor=white)
 
-![Bayesian Thermostability Diagnostics](docs/figures/bayesian_tm_diagnostics.jpg)
+![Bayesian Thermostability Diagnostics](docs/figures/bayesian_tm_diagnostics.png)
 *Figure 1: (A) Marginal posterior predictive calibration curve across nominal levels, (B) linear scaling of epistemic SD with Mahalanobis distance from the training set ($r = 0.999$), and (C) empirical 90% predictive interval coverage dropping from Q1 (closest) to Q4 (farthest).*
 
 ---
@@ -124,7 +123,7 @@ protein-thermostability-pai/
 ├── README.md
 ├── docs/
 │   └── figures/
-│       └── bayesian_tm_diagnostics.jpg     # 3-panel calibration, scaling & OOD shift figure
+│       └── bayesian_tm_diagnostics.png     # 3-panel calibration, scaling & OOD shift figure
 ├── notebooks/
 │   └── bayesian_meltome_tm.ipynb           # Full Gibbs sampler, diagnostics & evaluation
 ├── scripts/
