@@ -7,8 +7,8 @@
 ![Python](https://img.shields.io/badge/Python-NumPy%20%7C%20SciPy%20%7C%20Pandas-3776AB?logo=python&logoColor=white)
 ![Frontend](https://img.shields.io/badge/Dashboard-React%20%7C%20TypeScript%20%7C%20Recharts-3178C6?logo=typescript&logoColor=white)
 
-![Project Banner](docs/figures/title_banner_16x9.png)
-*Figure 1: Overview of the uncertainty-aware $T_m$ prediction pipeline and interactive diagnostic dashboard.*
+![Bayesian Thermostability Diagnostics](docs/figures/bayesian_tm_diagnostics.jpg)
+*Figure 1: (A) Marginal posterior predictive calibration curve across nominal levels, (B) linear scaling of epistemic SD with Mahalanobis distance from the training set ($r = 0.999$), and (C) empirical 90% predictive interval coverage dropping from Q1 (closest) to Q4 (farthest).*
 
 ---
 
@@ -73,11 +73,6 @@ All feature standardization parameters and covariance matrices for Mahalanobis d
 | **Mean Epistemic SD** | `0.2134 °C` | Parameter uncertainty |
 | **Aleatoric SD ($\mathbb{E}[\sigma^2]^{1/2}$)** | `8.0653 °C` | Observation noise ($>99.9\%$ of total predictive variance) |
 
-![Calibration Reliability Curve](docs/figures/calibration_curve.png)
-*Figure 2: Empirical vs. nominal predictive interval coverage ($\alpha \in [0.10, 0.95]$). Marginal calibration appears conservative overall, hiding severe tail miscalibration by distance quartile.*
-
----
-
 ### 3. The Failure Mode: OOD Distance Stratification (Locked Test, $N = 5,422$)
 
 | Distance Quartile | $N$ | Mean Mahalanobis $d_M$ | MAE ($^\circ\text{C}$) | RMSE ($^\circ\text{C}$) | Epistemic SD ($^\circ\text{C}$) | Total SD ($^\circ\text{C}$) | 50% PI Cov. | 90% PI Cov. |
@@ -89,17 +84,14 @@ All feature standardization parameters and covariance matrices for Mahalanobis d
 
 *(For reference, Validation 90% PI coverage followed the exact same pattern: **`90.56%`** overall, dropping from **`96.01%`** in Q1 to **`83.27%`** in Q4.)*
 
-![OOD Distance Stratification](docs/figures/ood_quartile_stratification.png)
-*Figure 3: MAE climbs steadily from Q1 to Q4 (`+50.6%`) while homoscedastic total predictive SD remains flat (`~8.07 °C`), causing 90% interval coverage to drop well below nominal for OOD proteins.*
-
 ---
 
-## Ongoing Extensions
+## Ongoing Extensions (`run_ablation.py`)
 
-To resolve the compositional bottleneck and the Q4 under-coverage gap documented above, current follow-up work focuses on three upgrades:
-1. **Homology-Aware Splits (`MMseqs2`):** Enforcing zero `cluster#` overlap across train/validation/test splits to eliminate sequence-identity leakage.
-2. **Pretrained Protein Representations (`ESM-2`):** Replacing raw amino acid composition with dense sequence embeddings to improve predictive signal beyond $R^2 = 0.127$.
-3. **Heteroscedastic & Conformal Calibration:** Applying Mahalanobis-normalized conformal prediction to restore nominal `90%` coverage in high-distance regimes (`Q4`).
+To resolve the compositional bottleneck and the Q4 under-coverage gap documented above, follow-up ablation work evaluates three upgrades:
+1. **Richer Sequence Featurization:** Adding dipeptide frequencies (`400` features) and biophysical descriptors (MW, aromaticity, instability index, isoelectric point, GRAVY, secondary structure fractions) via Biopython.
+2. **Homology-Aware Splits (`MMseqs2`):** Enforcing zero `cluster#` overlap across train/validation/test splits to eliminate sequence-identity leakage.
+3. **Heteroscedastic & Conformal Calibration:** Comparing uncalibrated Bayesian intervals against Standard Split Conformal and Mahalanobis-Normalized Conformal calibration in a Ledoit-Wolf PCA subspace to restore nominal `90%` coverage in high-distance regimes (`Q4`).
 
 ---
 
@@ -110,9 +102,6 @@ This repository includes an offline **React + TypeScript** dashboard (`src/App.t
 * **Calibration & Residuals:** Interactive reliability curve across $\alpha \in [0.10, 0.95]$.
 * **OOD Distance Stratification:** Q1–Q4 Mahalanobis quartile inspector with coverage-vs.-MAE charts.
 * **Probabilistic Model & Audit:** Duplicate-sequence noise floor audit, Gibbs sampler diagnostics, and future extensions.
-
-![Dashboard Preview](docs/figures/dashboard_preview.png)
-*Figure 4: Local React + TypeScript diagnostic dashboard.*
 
 ### Run Locally
 ```bash
@@ -135,14 +124,14 @@ protein-thermostability-pai/
 ├── README.md
 ├── docs/
 │   └── figures/
-│       ├── title_banner_16x9.png           # 16:9 hero banner
-│       ├── calibration_curve.png           # Nominal vs. empirical coverage curve
-│       ├── ood_quartile_stratification.png # Q1–Q4 MAE vs. 90% PI coverage plot
-│       └── dashboard_preview.png           # Screenshot of interactive React dashboard
+│       └── bayesian_tm_diagnostics.jpg     # 3-panel calibration, scaling & OOD shift figure
 ├── notebooks/
 │   └── bayesian_meltome_tm.ipynb           # Full Gibbs sampler, diagnostics & evaluation
+├── scripts/
+│   └── run_ablation.py                     # Dipeptide + conformal calibration ablation
 ├── results/
-│   ├── final_test_metrics.json             # Summary JSON of OLS & Bayesian test metrics
+│   ├── final_test_metrics.json             # Locked test metrics (OLS & Bayesian, N=5,422)
+│   ├── meltome_results.json                # Validation split diagnostics & coefficients (N=5,213)
 │   ├── test_distance_stratification.csv    # Q1–Q4 Mahalanobis distance table
 │   └── test_predictions_with_uncertainty.csv # Sequence-level predictions & PIs (N=5,422)
 ├── src/
@@ -157,9 +146,4 @@ protein-thermostability-pai/
 * **Dataset:** [Meltome Atlas (Zenodo)](https://zenodo.org/) & Jarzab et al., *Nature Methods* (2020)
 * **Author:** **Rabia Waseem Baig** (BS Bioinformatics, COMSATS University Islamabad)
 * **Origin:** Developed as a final project for Stanford's *Probability for AI* course (Fall 2026) and maintained as an active research benchmark on uncertainty quantification for biological sequences.
-```
-
----
-
-### Quick Tip for Your Images
-Create a `docs/figures/` folder in your repo and drop in the 4 images matching those exact filenames (`title_banner_16x9.png`, `calibration_curve.png`, `ood_quartile_stratification.png`, and a clean screenshot of your Vite dashboard as `dashboard_preview.png`). GitHub will render the entire visual story automatically with zero broken links.
+````[cite: 2, 3, 5, 6]
